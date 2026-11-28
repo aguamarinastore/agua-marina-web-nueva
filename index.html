@@ -402,4 +402,738 @@
       font-size: 0.84rem;
       background: #fff;
       color: var(--text);
-      margin-top: 6
+      margin-top: 6px;
+    }
+
+    .shipping-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .shipping-box label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      display: block;
+    }
+
+    .summary-box {
+      border-top: 1.5px dashed var(--border);
+      padding-top: 12px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+
+    .pay-today-box {
+      background: var(--soft-teal);
+      border: 1px solid #99d5da;
+      border-radius: 12px;
+      padding: 11px;
+      margin-top: 8px;
+    }
+
+    .pay-later-box {
+      background: var(--soft-amber);
+      border: 1px solid #fcd34d;
+      border-radius: 12px;
+      padding: 11px;
+      margin-top: 8px;
+    }
+
+    .amount-highlight {
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+
+    .checkout-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      background: var(--card);
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      color: var(--muted);
+    }
+
+    .order-output {
+      margin-top: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      white-space: pre-wrap;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    Agua Marina Store · Conectado a tu base de datos agua-marina-tienda · Vijes, Valle del Cauca
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Agua Marina Store</h1>
+        <p>Entrega Inmediata, Encargo, Catálogo, Bata (100% adelantado) y Bodega Aliada</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline" onclick="toggleAdmin()">+ Cargar / Gestionar Productos</button>
+        <button class="btn btn-primary" onclick="scrollToCart()">
+          Carrito <span class="cart-badge" id="headerBadge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="status-banner" id="statusBanner">
+      <span id="statusText">Conectando con tu base de datos en Supabase...</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline" style="padding:6px 12px; font-size:0.8rem;" onclick="loadProductsFromSupabase()">
+          Actualizar catálogo
+        </button>
+        <button class="btn btn-accent" style="padding:6px 12px; font-size:0.8rem;" onclick="seedSampleProducts()">
+          Cargar 5 productos de prueba
+        </button>
+      </div>
+    </div>
+
+    <section class="admin-drawer" id="adminDrawer">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <h3 style="color:var(--primary-dark);">Agregar producto nuevo a tu base de datos</h3>
+          <p style="font-size:0.83rem; color:var(--muted);">Se guarda directamente en tu tabla <code>products</code> en Supabase.</p>
+        </div>
+        <button class="btn btn-outline" style="padding:6px 12px; font-size:0.8rem;" onclick="toggleAdmin()">Cerrar</button>
+      </div>
+
+      <form class="admin-grid" id="addProductForm" onsubmit="handleCreateProduct(event)">
+        <div class="field">
+          <label for="prodName">Nombre del producto *</label>
+          <input type="text" id="prodName" required placeholder="Ej. Tenis Bata Urbano" />
+        </div>
+        <div class="field">
+          <label for="prodCategory">Categoría / Regla de pago *</label>
+          <select id="prodCategory" required>
+            <option value="inmediata">Entrega Inmediata (Contra entrega / 60% abono / 100%)</option>
+            <option value="encargo">Bajo Encargo (100% adelantado / 60% abono)</option>
+            <option value="catalogo">Catálogo & Revistas (100% adelantado / 60% abono)</option>
+            <option value="bata">Calzado Bata (Únicamente 100% pago adelantado)</option>
+            <option value="aliada">Envío Directo Bodega Aliada (100% contra entrega)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="prodPrice">Precio en COP *</label>
+          <input type="number" id="prodPrice" min="1000" step="100" required placeholder="Ej. 120000" />
+        </div>
+        <div class="field">
+          <label for="prodWeight">Peso aproximado (kg) *</label>
+          <input type="number" id="prodWeight" min="0.05" step="0.05" value="0.5" required />
+        </div>
+        <div class="field">
+          <label for="prodImage">URL de imagen (opcional)</label>
+          <input type="url" id="prodImage" placeholder="https://..." />
+        </div>
+        <div class="field">
+          <label for="prodDesc">Descripción corta</label>
+          <input type="text" id="prodDesc" placeholder="Tallas, color o detalles del producto" />
+        </div>
+        <div class="field" style="grid-column: 1 / -1; display:flex; justify-content:flex-end; gap:10px;">
+          <button type="submit" class="btn btn-primary" id="btnSaveProduct">Guardar producto en la tienda</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="main-layout">
+      <section>
+        <div class="filters" id="filterBar">
+          <button class="filter-btn active" data-cat="all" onclick="setFilter('all', this)">Todos</button>
+          <button class="filter-btn" data-cat="inmediata" onclick="setFilter('inmediata', this)">Entrega Inmediata</button>
+          <button class="filter-btn" data-cat="encargo" onclick="setFilter('encargo', this)">Bajo Encargo</button>
+          <button class="filter-btn" data-cat="catalogo" onclick="setFilter('catalogo', this)">Catálogo & Revistas</button>
+          <button class="filter-btn" data-cat="bata" onclick="setFilter('bata', this)">Calzado Bata</button>
+          <button class="filter-btn" data-cat="aliada" onclick="setFilter('aliada', this)">Bodega Aliada</button>
+        </div>
+
+        <div class="products-grid" id="productsGrid"></div>
+      </section>
+
+      <aside class="cart-panel" id="cartPanel">
+        <h3>Carrito Inteligente</h3>
+        <p class="cart-sub">Elige la modalidad permitida de cada producto y calcula tu envío.</p>
+
+        <div class="cart-items" id="cartItems">
+          <div class="empty-cart" style="padding:20px 8px; border:none;">Tu carrito está vacío. Agrega productos para ver el cálculo.</div>
+        </div>
+
+        <div class="shipping-box">
+          <label for="shippingZone">Envío y destino (Listo para Skydropx)</label>
+          <select id="shippingZone" class="shipping-select" onchange="renderCart()">
+            <option value="local" data-cost="8000">Envío Local (Vijes / Cali y zona cercana) — $8.000</option>
+            <option value="nacional" data-cost="16500">Envío Nacional vía Skydropx (Tarifa base) — $16.500</option>
+            <option value="recoger" data-cost="0">Recoger en oficina / bodega — $0</option>
+          </select>
+          <input
+            type="text"
+            id="customerCity"
+            class="city-input"
+            placeholder="Ciudad o municipio (ej. Cali, Vijes, Bogotá)"
+          />
+        </div>
+
+        <div class="summary-box">
+          <div class="summary-row">
+            <span>Subtotal productos:</span>
+            <strong id="subtotalProducts">$0</strong>
+          </div>
+          <div class="summary-row">
+            <span>Costo de envío:</span>
+            <strong id="shippingCost">$0</strong>
+          </div>
+          <div class="summary-row">
+            <span>Peso total estimado:</span>
+            <strong id="totalWeight">0.00 kg</strong>
+          </div>
+
+          <div class="pay-today-box">
+            <div class="summary-row" style="margin-bottom:0; align-items:center;">
+              <span><strong>Total a pagar HOY (en línea):</strong></span>
+              <span class="amount-highlight" style="color:var(--primary-dark);" id="payTodayAmount">$0</span>
+            </div>
+            <small style="color:#1e4d52; font-size:0.75rem;">Incluye 100% adelantados, abonos del 60% y envío cuando aplica pago hoy.</small>
+          </div>
+
+          <div class="pay-later-box">
+            <div class="summary-row" style="margin-bottom:0; align-items:center;">
+              <span><strong>Total CONTRA ENTREGA (al recibir):</strong></span>
+              <span class="amount-highlight" style="color:#92400e;" id="payLaterAmount">$0</span>
+            </div>
+            <small style="color:#78350f; font-size:0.75rem;">Incluye 40% restante de abonos, contra entrega y envío contra entrega si aplica.</small>
+          </div>
+
+          <div class="checkout-actions">
+            <button class="btn btn-primary" id="btnOnlinePay" onclick="processCheckout('gateway')">
+              Pagar hoy en línea (Pasarela)
+            </button>
+            <button class="btn btn-accent" id="btnCodPay" onclick="processCheckout('cod')">
+              Confirmar pedido Contra Entrega
+            </button>
+            <button class="btn btn-whatsapp" onclick="sendToWhatsApp()">
+              Enviar pedido por WhatsApp
+            </button>
+          </div>
+
+          <div class="order-output" id="orderOutput"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://mevbvffqzgzahvrikbg.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_By8fXrewChslhu1ABqK0ag_KE50H7zR";
+
+    const CONFIG = {
+      whatsappNumber: "573000000000",
+      gatewayName: "Wompi / Bold / Mercado Pago"
+    };
+
+    const CATEGORIES = {
+      inmediata: {
+        label: "Entrega Inmediata",
+        emoji: "🛍️",
+        ruleText: "Contra entrega, 60% abono + 40% al recibir, o 100% adelantado.",
+        paymentOptions: [
+          { id: "cod", label: "100% Contra entrega" },
+          { id: "abono60", label: "60% Abono hoy + 40% Contra entrega" },
+          { id: "full", label: "100% Pago adelantado" }
+        ]
+      },
+      encargo: {
+        label: "Bajo Encargo",
+        emoji: "📦",
+        ruleText: "100% adelantado o 60% abono hoy + 40% contra entrega (sin contra entrega total).",
+        paymentOptions: [
+          { id: "abono60", label: "60% Abono hoy + 40% Contra entrega" },
+          { id: "full", label: "100% Pago adelantado" }
+        ]
+      },
+      catalogo: {
+        label: "Catálogo & Revistas",
+        emoji: "📖",
+        ruleText: "Loguin, Pacífica, Carmel: 100% adelantado o 60% abono + 40% contra entrega.",
+        paymentOptions: [
+          { id: "abono60", label: "60% Abono hoy + 40% Contra entrega" },
+          { id: "full", label: "100% Pago adelantado" }
+        ]
+      },
+      bata: {
+        label: "Calzado Bata",
+        emoji: "👟",
+        ruleText: "Únicamente 100% pago adelantado (sin abonos ni contra entrega).",
+        paymentOptions: [
+          { id: "full", label: "100% Pago adelantado (Obligatorio Bata)" }
+        ]
+      },
+      aliada: {
+        label: "Bodega Aliada",
+        emoji: "🚚",
+        ruleText: "Únicamente 100% contra entrega al recibir.",
+        paymentOptions: [
+          { id: "cod", label: "100% Contra entrega (Bodega Aliada)" }
+        ]
+      }
+    };
+
+    let products = [];
+    let activeFilter = "all";
+    let cart = [];
+
+    function formatCOP(value) {
+      return new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0
+      }).format(Math.round(value));
+    }
+
+    function setStatus(msg, isError = false) {
+      const banner = document.getElementById("statusBanner");
+      const textEl = document.getElementById("statusText");
+      textEl.textContent = msg;
+      banner.classList.toggle("error", isError);
+    }
+
+    function toggleAdmin() {
+      document.getElementById("adminDrawer").classList.toggle("open");
+    }
+
+    async function loadProductsFromSupabase() {
+      setStatus("Consultando productos en tu tabla products de Supabase...");
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/products?active=eq.true&order=created_at.desc`,
+          {
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`
+            }
+          }
+        );
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        const data = await res.json();
+        products = Array.isArray(data) ? data : [];
+        renderProducts();
+
+        if (products.length === 0) {
+          setStatus(
+            "Conexión exitosa con Supabase, pero tu tabla products tiene 0 productos aún. Haz clic en 'Cargar 5 productos de prueba' o en '+ Cargar / Gestionar Productos'.",
+            false
+          );
+        } else {
+          setStatus(`Conectado a agua-marina-tienda · ${products.length} producto(s) activo(s) cargado(s).`, false);
+        }
+      } catch (err) {
+        console.error(err);
+        setStatus(`No se pudo consultar la tabla products: ${err.message}`, true);
+        renderProducts();
+      }
+    }
+
+    async function seedSampleProducts() {
+      const samples = [
+        {
+          name: "Conjunto Deportivo Bodega",
+          category: "inmediata",
+          price: 95000,
+          weight_kg: 0.4,
+          description: "Disponible en oficina/bodega para despacho o entrega rápida.",
+          image_url: "",
+          active: true
+        },
+        {
+          name: "Set Organizador Especial",
+          category: "encargo",
+          price: 120000,
+          weight_kg: 0.8,
+          description: "Pedido bajo encargo. Permite 100% adelantado o 60% abono.",
+          image_url: "",
+          active: true
+        },
+        {
+          name: "Prenda Catálogo Revista",
+          category: "catalogo",
+          price: 85000,
+          weight_kg: 0.35,
+          description: "Catálogo aliado (Loguin, Pacífica, Carmel).",
+          image_url: "",
+          active: true
+        },
+        {
+          name: "Tenis Oficiales Bata",
+          category: "bata",
+          price: 145000,
+          weight_kg: 0.75,
+          description: "Calzado Bata sobre pedido. Requiere 100% de pago adelantado.",
+          image_url: "",
+          active: true
+        },
+        {
+          name: "Bolso Bodega Aliada",
+          category: "aliada",
+          price: 110000,
+          weight_kg: 0.5,
+          description: "Despacho directo desde bodega aliada. Pago 100% contra entrega.",
+          image_url: "",
+          active: true
+        }
+      ];
+
+      try {
+        setStatus("Guardando 5 productos de ejemplo en Supabase...");
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/products`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify(samples)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        await loadProductsFromSupabase();
+      } catch (err) {
+        setStatus(`Error al cargar productos de prueba: ${err.message}`, true);
+      }
+    }
+
+    async function handleCreateProduct(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btnSaveProduct");
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      const payload = {
+        name: document.getElementById("prodName").value.trim(),
+        category: document.getElementById("prodCategory").value,
+        price: Number(document.getElementById("prodPrice").value),
+        weight_kg: Number(document.getElementById("prodWeight").value) || 0.5,
+        image_url: document.getElementById("prodImage").value.trim(),
+        description: document.getElementById("prodDesc").value.trim(),
+        active: true
+      };
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/products`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        document.getElementById("addProductForm").reset();
+        document.getElementById("prodWeight").value = "0.5";
+        await loadProductsFromSupabase();
+      } catch (err) {
+        setStatus(`No se pudo guardar el producto: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar producto en la tienda";
+      }
+    }
+
+    function setFilter(cat, btnEl) {
+      activeFilter = cat;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("productsGrid");
+      const list = activeFilter === "all"
+        ? products
+        : products.filter(p => p.category === activeFilter);
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            No hay productos en esta vista todavía. Usa <strong>Cargar 5 productos de prueba</strong> o <strong>+ Cargar / Gestionar Productos</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const catInfo = CATEGORIES[p.category] || CATEGORIES.inmediata;
+        const imgHtml = p.image_url
+          ? `<img src="${p.image_url}" alt="${p.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';"><span style="display:none;">${catInfo.emoji}</span>`
+          : `<span>${catInfo.emoji}</span>`;
+
+        return `
+          <article class="product-card">
+            <div class="product-img">
+              <span class="category-tag">${catInfo.label}</span>
+              ${imgHtml}
+            </div>
+            <div class="product-body">
+              <div>
+                <h4 class="product-title">${p.name}</h4>
+                <p class="product-desc">${p.description || "Producto disponible en Agua Marina Store."}</p>
+                <div class="product-rule-note">${catInfo.ruleText}</div>
+              </div>
+              <div class="product-footer">
+                <div class="price">
+                  ${formatCOP(p.price)}
+                  <span class="weight-sub">Peso: ${Number(p.weight_kg || 0.5)} kg</span>
+                </div>
+                <button class="btn btn-primary" onclick="addToCart(${p.id})">+ Agregar</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function addToCart(productId) {
+      const prod = products.find(p => Number(p.id) === Number(productId));
+      if (!prod) return;
+      const catInfo = CATEGORIES[prod.category] || CATEGORIES.inmediata;
+      const defaultMethod = catInfo.paymentOptions[0].id;
+
+      const existing = cart.find(item => Number(item.productId) === Number(productId));
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ productId: Number(productId), qty: 1, paymentMethod: defaultMethod });
+      }
+      renderCart();
+    }
+
+    function changeQty(index, delta) {
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) cart.splice(index, 1);
+      renderCart();
+    }
+
+    function changePaymentMethod(index, method) {
+      cart[index].paymentMethod = method;
+      renderCart();
+    }
+
+    function removeItem(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function calculateTotals() {
+      let subtotal = 0;
+      let totalWeight = 0;
+      let payToday = 0;
+      let payLater = 0;
+
+      const detailedItems = cart.map(item => {
+        const prod = products.find(p => Number(p.id) === Number(item.productId));
+        if (!prod) return null;
+        const catInfo = CATEGORIES[prod.category] || CATEGORIES.inmediata;
+        const lineTotal = Number(prod.price) * item.qty;
+        const lineWeight = Number(prod.weight_kg || 0.5) * item.qty;
+
+        let todayPart = 0;
+        let laterPart = 0;
+
+        if (item.paymentMethod === "full") {
+          todayPart = lineTotal;
+        } else if (item.paymentMethod === "abono60") {
+          todayPart = lineTotal * 0.6;
+          laterPart = lineTotal * 0.4;
+        } else if (item.paymentMethod === "cod") {
+          laterPart = lineTotal;
+        }
+
+        subtotal += lineTotal;
+        totalWeight += lineWeight;
+        payToday += todayPart;
+        payLater += laterPart;
+
+        const chosenLabel = (catInfo.paymentOptions.find(o => o.id === item.paymentMethod) || {}).label || item.paymentMethod;
+
+        return { ...item, prod, catInfo, chosenLabel, lineTotal, todayPart, laterPart };
+      }).filter(Boolean);
+
+      const selectEl = document.getElementById("shippingZone");
+      const zoneValue = selectEl.value;
+      const baseShipping = detailedItems.length > 0 ? Number(selectEl.selectedOptions[0].dataset.cost || 0) : 0;
+      const extraWeightShipping = (zoneValue === "nacional" && totalWeight > 1)
+        ? Math.ceil(totalWeight - 1) * 3500
+        : 0;
+      const shippingCost = baseShipping + extraWeightShipping;
+
+      if (detailedItems.length > 0 && shippingCost > 0) {
+        if (payToday > 0) {
+          payToday += shippingCost;
+        } else {
+          payLater += shippingCost;
+        }
+      }
+
+      return { detailedItems, subtotal, shippingCost, totalWeight, payToday, payLater };
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cartItems");
+      const badge = document.getElementById("headerBadge");
+      badge.textContent = cart.reduce((acc, i) => acc + i.qty, 0);
+
+      if (cart.length === 0) {
+        container.innerHTML = `<div class="empty-cart" style="padding:20px 8px; border:none;">Tu carrito está vacío. Agrega productos para ver el cálculo.</div>`;
+      } else {
+        const { detailedItems } = calculateTotals();
+        container.innerHTML = detailedItems.map((d, idx) => {
+          const optionsHtml = d.catInfo.paymentOptions.map(opt =>
+            `<option value="${opt.id}" ${d.paymentMethod === opt.id ? "selected" : ""}>${opt.label}</option>`
+          ).join("");
+
+          return `
+            <div class="cart-item">
+              <div class="cart-item-top">
+                <div>
+                  <div class="cart-item-name">${d.prod.name}</div>
+                  <div class="cart-item-cat">${d.catInfo.label} · Total línea: ${formatCOP(d.lineTotal)}</div>
+                </div>
+                <button class="remove-btn" onclick="removeItem(${idx})">Quitar</button>
+              </div>
+              <div class="cart-item-controls">
+                <div class="qty-box">
+                  <button onclick="changeQty(${idx}, -1)">-</button>
+                  <span>${d.qty}</span>
+                  <button onclick="changeQty(${idx}, 1)">+</button>
+                </div>
+                <small style="color:var(--muted); font-size:0.75rem;">
+                  Hoy: <strong>${formatCOP(d.todayPart)}</strong> | Al recibir: <strong>${formatCOP(d.laterPart)}</strong>
+                </small>
+              </div>
+              <select class="payment-select" onchange="changePaymentMethod(${idx}, this.value)">
+                ${optionsHtml}
+              </select>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const totals = calculateTotals();
+      document.getElementById("subtotalProducts").textContent = formatCOP(totals.subtotal);
+      document.getElementById("shippingCost").textContent = formatCOP(totals.shippingCost);
+      document.getElementById("totalWeight").textContent = `${totals.totalWeight.toFixed(2)} kg`;
+      document.getElementById("payTodayAmount").textContent = formatCOP(totals.payToday);
+      document.getElementById("payLaterAmount").textContent = formatCOP(totals.payLater);
+
+      const btnOnline = document.getElementById("btnOnlinePay");
+      btnOnline.disabled = totals.payToday <= 0;
+      btnOnline.style.opacity = totals.payToday <= 0 ? "0.5" : "1";
+    }
+
+    function buildSummaryText(mode) {
+      const totals = calculateTotals();
+      const city = document.getElementById("customerCity").value.trim() || "Por confirmar";
+      const zoneLabel = document.getElementById("shippingZone").selectedOptions[0].text;
+
+      const lines = [
+        `PEDIDO AGUA MARINA STORE (${mode.toUpperCase()})`,
+        `Ciudad/Destino: ${city}`,
+        `Envío: ${zoneLabel} (${formatCOP(totals.shippingCost)})`,
+        `Peso estimado: ${totals.totalWeight.toFixed(2)} kg`,
+        `-----------------------------------`
+      ];
+
+      totals.detailedItems.forEach(d => {
+        lines.push(`• ${d.qty}x ${d.prod.name} [${d.catInfo.label}] - ${formatCOP(d.lineTotal)} | Pago: ${d.chosenLabel}`);
+      });
+
+      lines.push(`-----------------------------------`);
+      lines.push(`Subtotal productos: ${formatCOP(totals.subtotal)}`);
+      lines.push(`Envío: ${formatCOP(totals.shippingCost)}`);
+      lines.push(`TOTAL A PAGAR HOY (Línea): ${formatCOP(totals.payToday)}`);
+      lines.push(`TOTAL CONTRA ENTREGA (Al recibir): ${formatCOP(totals.payLater)}`);
+
+      return lines.join("\n");
+    }
+
+    function processCheckout(type) {
+      if (cart.length === 0) {
+        alert("Primero agrega al menos un producto al carrito.");
+        return;
+      }
+      const totals = calculateTotals();
+      const out = document.getElementById("orderOutput");
+      out.style.display = "block";
+
+      if (type === "gateway") {
+        out.textContent =
+          `LISTO PARA PASARELA (${CONFIG.gatewayName})\n` +
+          `Monto a cobrar hoy en línea: ${formatCOP(totals.payToday)}\n` +
+          `Saldo contra entrega: ${formatCOP(totals.payLater)}\n\n` +
+          buildSummaryText("Pago en Línea");
+      } else {
+        out.textContent =
+          `PEDIDO CONTRA ENTREGA PREPARADO\n` +
+          `Total a pagar al recibir: ${formatCOP(totals.payLater)}\n` +
+          `Pago hoy en línea: ${formatCOP(totals.payToday)}\n\n` +
+          buildSummaryText("Contra Entrega");
+      }
+    }
+
+    function sendToWhatsApp() {
+      if (cart.length === 0) {
+        alert("Primero agrega al menos un producto al carrito.");
+        return;
+      }
+      const text = encodeURIComponent(buildSummaryText("WhatsApp"));
+      window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${text}`, "_blank");
+    }
+
+    function scrollToCart() {
+      document.getElementById("cartPanel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    loadProductsFromSupabase();
+    renderCart();
+  </script>
+</body>
+</html>
